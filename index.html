@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Real-time Particle Swarm Optimization and Grey Wolf Optimizer comparison">
+    <title>PSO vs GWO – Interactive Algorithm Comparison</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <main class="app-shell">
+        <header class="page-header">
+            <div>
+                <p class="eyebrow">Nature-Inspired Computing · Real-Time Optimization</p>
+                <h1>PSO vs GWO – Interactive Algorithm Comparison</h1>
+                <p class="subtitle">Watch real algorithm states from Python on mathematical 2D search spaces.</p>
+            </div>
+            <div class="status-pill" id="statusPill"><span class="status-dot"></span><span id="statusText">Ready</span></div>
+        </header>
+
+        <section class="card controls-card" aria-label="Simulation controls">
+            <div class="control-group">
+                <label for="mode">Simulation</label>
+                <select id="mode">
+                    <option value="compare" selected>Compare Both</option>
+                    <option value="pso">PSO Simulation</option>
+                    <option value="gwo">GWO Simulation</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="function">Optimization function</label>
+                <select id="function">
+                    <option value="sphere" selected>Sphere</option>
+                    <option value="rastrigin">Rastrigin</option>
+                    <option value="ackley">Ackley</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label for="population">Population size</label>
+                <input id="population" type="number" min="4" max="200" step="1" value="30">
+            </div>
+            <div class="control-group">
+                <label for="maxIterations">Maximum iterations</label>
+                <input id="maxIterations" type="number" min="1" max="2000" step="1" value="100">
+            </div>
+            <div class="control-group speed-group">
+                <label for="speed">Simulation speed <output id="speedValue">4x</output></label>
+                <input id="speed" type="range" min="1" max="20" step="1" value="4">
+            </div>
+            <div class="control-actions">
+                <button id="startBtn" class="btn btn-primary" type="button">Start</button>
+                <button id="pauseBtn" class="btn" type="button" disabled>Pause</button>
+                <button id="resumeBtn" class="btn" type="button" disabled>Resume</button>
+                <button id="resetBtn" class="btn btn-danger" type="button">Reset</button>
+            </div>
+        </section>
+
+        <div id="error" class="error-banner hidden" role="alert"></div>
+
+        <section class="simulation-grid" id="simulationGrid" aria-label="Side-by-side simulations">
+            <article class="card simulation-card pso-card" id="psoPanel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="algorithm-badge pso-color">PSO</span>
+                        <h2>Particle Swarm Optimization</h2>
+                    </div>
+                    <span class="phase-chip" id="psoStatus">Idle</span>
+                </div>
+                <div class="canvas-wrap">
+                    <canvas id="psoCanvas" width="640" height="640" aria-label="Animated PSO particle search space; pBest and gBest are marked"></canvas>
+                </div>
+                <div class="canvas-legend" aria-label="PSO legend">
+                    <span><i class="legend-dot pso-particle"></i>Particle</span>
+                    <span><i class="legend-diamond pso-pbest"></i>pBest</span>
+                    <span><i class="legend-star pso-gbest"></i>gBest</span>
+                    <span><i class="legend-cross optimum"></i>Known optimum</span>
+                </div>
+                <div class="metric-grid">
+                    <div class="metric"><span>Iteration</span><strong id="psoIteration">0 / 100</strong></div>
+                    <div class="metric"><span>Best fitness</span><strong id="psoBest">—</strong></div>
+                    <div class="metric metric-wide"><span>Best solution</span><strong id="psoBestSolution">—</strong></div>
+                    <div class="metric"><span>Average fitness</span><strong id="psoAverage">—</strong></div>
+                    <div class="metric"><span>Execution time</span><strong id="psoTime">0.000 s</strong></div>
+                </div>
+                <div class="progress-block">
+                    <div class="progress-label"><span>Convergence progress</span><span id="psoProgressText">0%</span></div>
+                    <div class="progress-track"><div class="progress-fill pso-fill" id="psoProgress"></div></div>
+                </div>
+            </article>
+
+            <article class="card simulation-card gwo-card" id="gwoPanel">
+                <div class="panel-heading">
+                    <div>
+                        <span class="algorithm-badge gwo-color">GWO</span>
+                        <h2>Grey Wolf Optimizer</h2>
+                    </div>
+                    <span class="phase-chip" id="gwoPhase">Idle</span>
+                </div>
+                <div class="canvas-wrap">
+                    <canvas id="gwoCanvas" width="640" height="640" aria-label="Animated GWO wolves with Alpha Beta Delta and Omega roles"></canvas>
+                </div>
+                <div class="wolf-legend" aria-label="GWO hierarchy">
+                    <span><i class="wolf-key alpha-key"></i><strong>ALPHA (α) – Best solution</strong></span>
+                    <span><i class="wolf-key beta-key"></i><strong>BETA (β) – Second-best solution</strong></span>
+                    <span><i class="wolf-key delta-key"></i><strong>DELTA (δ) – Third-best solution</strong></span>
+                    <span><i class="wolf-key omega-key"></i><strong>OMEGA (ω) – Remaining wolves</strong></span>
+                </div>
+                <div class="metric-grid">
+                    <div class="metric"><span>Iteration</span><strong id="gwoIteration">0 / 100</strong></div>
+                    <div class="metric"><span>Best fitness</span><strong id="gwoBest">—</strong></div>
+                    <div class="metric metric-wide"><span>Best solution</span><strong id="gwoBestSolution">—</strong></div>
+                    <div class="metric"><span>Average fitness</span><strong id="gwoAverage">—</strong></div>
+                    <div class="metric"><span>Execution time</span><strong id="gwoTime">0.000 s</strong></div>
+                </div>
+                <div class="progress-block">
+                    <div class="progress-label"><span>Convergence progress</span><span id="gwoProgressText">0%</span></div>
+                    <div class="progress-track"><div class="progress-fill gwo-fill" id="gwoProgress"></div></div>
+                </div>
+            </article>
+        </section>
+
+        <section class="card chart-card" aria-label="Live convergence graph">
+            <div class="section-heading">
+                <div>
+                    <h2>Live Convergence</h2>
+                    <p id="boundsInfo">Sphere · shared bounds [-5, 5] · known global optimum f(0,0)=0</p>
+                </div>
+                <span id="synchronizedBadge" class="phase-chip">Synchronized</span>
+            </div>
+            <div class="chart-wrap"><canvas id="convergenceChart" aria-label="Convergence graph showing PSO and GWO best fitness by iteration"></canvas></div>
+        </section>
+
+        <section class="card analysis-card" id="analysisCard" aria-label="Automatic performance analysis">
+            <div class="section-heading">
+                <div><h2>Performance Analysis</h2><p>Calculated automatically from actual fitness histories and measured runtime.</p></div>
+                <span id="winnerBadge" class="winner-badge hidden">Comparable</span>
+            </div>
+            <div id="analysis" class="analysis-content"><p class="muted">Finish a simulation to see the result-based comparison.</p></div>
+        </section>
+
+        <section class="card experiments-card" aria-label="Multiple experiments">
+            <div class="section-heading">
+                <div><h2>Multiple Experiments</h2><p>Ten independent runs per algorithm with paired, different random seeds.</p></div>
+                <button id="runExperimentsBtn" class="btn btn-secondary" type="button">RUN 10 EXPERIMENTS</button>
+            </div>
+            <div id="experimentsStatus" class="muted" aria-live="polite"></div>
+            <div id="experimentsResults"></div>
+        </section>
+
+        <section class="card info-card" aria-label="Information">
+            <h2>Information</h2>
+            <div class="info-grid">
+                <div>
+                    <h3>PSO</h3>
+                    <p>Inspired by the collective movement of birds and fish. Particles improve their positions using personal and global best information.</p>
+                </div>
+                <div>
+                    <h3>GWO</h3>
+                    <p>Inspired by grey wolf hunting behaviour and social hierarchy.</p>
+                    <ul class="compact-roles">
+                        <li><strong>Alpha:</strong> best solution</li>
+                        <li><strong>Beta:</strong> second-best</li>
+                        <li><strong>Delta:</strong> third-best</li>
+                        <li><strong>Omega:</strong> remaining wolves</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Chart.js 4.4.1 is vendored locally; no external network is required. -->
+    <script src="{{ url_for('static', filename='js/chart.umd.min.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/simulation.js') }}"></script>
+</body>
+</html>
